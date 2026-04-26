@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Words Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #111827; --bg2: #1e2a3a; --bg3: #162032;
+  --card: #1e2a3a; --border: #2a3a52;
+  --text: #f0f4ff; --text2: #8899bb; --text3: #4a5a77;
+  --accent: #4f8ef7; --green: #58cc02; --red: #ff4b4b;
+  --gold: #ffc800; --orange: #ff9600;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── LOGIN ── */
+#loginScreen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: radial-gradient(ellipse at 50% 50%, #1a2f4a 0%, #111827 70%); }
+.login-box { background: var(--bg2); border: 2px solid var(--border); border-radius: 24px; padding: 40px 36px; width: 360px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.login-box h1 { font-size: 1.6rem; font-weight: 900; margin-bottom: 8px; }
+.login-box p { color: var(--text2); font-size: 0.85rem; margin-bottom: 24px; }
+
+/* ── INPUTS ── */
+input[type="password"], input[type="text"], input[type="email"], select, textarea {
+  width: 100%; padding: 12px 16px; background: var(--bg3); border: 2px solid var(--border);
+  border-radius: 12px; color: var(--text); font-family: 'Nunito', sans-serif;
+  font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 70px; }
+select option { background: var(--bg3); }
+
+/* ── BUTTONS ── */
+.btn { padding: 12px 20px; border: none; border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 0.88rem; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-green  { background: var(--green); color: #fff; }
+.btn-red    { background: var(--red); color: #fff; }
+.btn-orange { background: var(--orange); color: #fff; }
+.btn-ghost  { background: var(--bg3); border: 2px solid var(--border); color: var(--text2); }
+.btn:hover  { transform: translateY(-2px); opacity: 0.9; }
+.btn:active { transform: scale(0.97); }
+.btn.full   { width: 100%; margin-top: 10px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ── APP SHELL ── */
+#app { display: none; }
+header { background: var(--bg2); border-bottom: 2px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+header h1 { font-size: 1.05rem; font-weight: 900; }
+
+.main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* ── STATS ROW ── */
+.stat-row { display: flex; gap: 12px; margin-bottom: 24px; }
+.stat-box { background: var(--bg2); border: 2px solid var(--border); border-radius: 14px; padding: 16px 20px; flex: 1; text-align: center; }
+.stat-num { font-size: 2rem; font-weight: 900; color: var(--accent); display: block; }
+.stat-lbl { font-size: 0.72rem; color: var(--text2); font-weight: 700; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab { padding: 10px 22px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg2); color: var(--text2); font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: 'Nunito', sans-serif; font-size: 0.88rem; }
+.tab.active { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,0.1); }
+.pane { display: none; }
+.pane.active { display: block; }
+
+/* ── GRID ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width:800px){ .grid2 { grid-template-columns: 1fr; } }
+
+.card { background: var(--bg2); border: 2px solid var(--border); border-radius: 18px; padding: 20px; }
+.card h2 { font-size: 1rem; font-weight: 800; margin-bottom: 16px; color: var(--text); }
+.form-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.form-row label { font-size: 0.75rem; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── ALERT ── */
+.alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; margin-bottom: 12px; display: none; }
+.alert.success { background: rgba(88,204,2,0.12); border: 2px solid rgba(88,204,2,0.4); color: var(--green); }
+.alert.error   { background: rgba(255,75,75,0.08); border: 2px solid rgba(255,75,75,0.3); color: var(--red); }
+.alert.show { display: block; }
+
+/* ── TOPIC LIST ── */
+.topic-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; }
+.topic-row { background: var(--bg3); border: 2px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all 0.2s; }
+.topic-row:hover { border-color: var(--accent); }
+.topic-row.selected { border-color: var(--accent); background: rgba(79,142,247,0.1); }
+.topic-emoji { font-size: 1.3rem; flex-shrink: 0; }
+.topic-info { flex: 1; min-width:0; }
+.topic-title { font-size: 0.88rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topic-meta { font-size: 0.68rem; color: var(--text2); margin-top: 2px; }
+.badge-new { display: inline-block; background: linear-gradient(135deg,#6c63ff,#4f8ef7); color:#fff; border-radius:50px; padding:2px 8px; font-size:0.63rem; font-weight:800; margin-left:6px; }
+.del-btn { background: var(--bg2); border: 2px solid var(--border); border-radius: 8px; padding: 5px 9px; color: var(--red); cursor: pointer; font-size: 0.78rem; font-family: 'Nunito', sans-serif; transition: all 0.2s; flex-shrink: 0; }
+.del-btn:hover { background: rgba(255,75,75,0.1); border-color: var(--red); }
+
+/* ── WORDS LIST ── */
+.words-list { display: flex; flex-direction: column; gap: 5px; max-height: 440px; overflow-y: auto; }
+.word-row { background: var(--bg3); border: 2px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; }
+.word-en { font-weight: 800; font-size: 0.85rem; flex: 1.2; }
+.word-ru { font-size: 0.76rem; color: var(--text2); flex: 1.5; }
+.word-uz { font-size: 0.7rem; color: var(--text3); flex: 1.2; }
+.word-type-badge { font-size: 0.6rem; font-weight: 800; padding: 2px 7px; border-radius: 50px; flex-shrink: 0; }
+.wt-verb { background: rgba(88,204,2,0.15); color: var(--green); border: 1px solid rgba(88,204,2,0.3); }
+.wt-noun { background: rgba(79,142,247,0.15); color: var(--accent); border: 1px solid rgba(79,142,247,0.3); }
+.wt-adjective { background: rgba(255,200,0,0.15); color: var(--gold); border: 1px solid rgba(255,200,0,0.3); }
+.wt-adverb { background: rgba(255,150,0,0.15); color: var(--orange); border: 1px solid rgba(255,150,0,0.3); }
+.wt-phrase { background: rgba(108,99,255,0.15); color: #a09aff; border: 1px solid rgba(108,99,255,0.3); }
+.wt-other,.wt- { background: rgba(255,255,255,0.06); color: var(--text3); border: 1px solid var(--border); }
+
+/* ── SEARCH ── */
+.search-bar { padding: 9px 14px; background: var(--bg3); border: 2px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 0.85rem; outline: none; width: 100%; margin-bottom: 10px; }
+.search-bar:focus { border-color: var(--accent); }
+
+/* ── MODAL ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(4px); z-index: 500; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--bg2); border: 2px solid var(--border); border-radius: 20px; padding: 28px; width: 480px; max-width: calc(100vw - 32px); max-height: 90vh; overflow-y: auto; animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes popIn { from{transform:scale(0.85);opacity:0} to{transform:scale(1);opacity:1} }
+.modal-box h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 18px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions .btn { flex: 1; }
+
+/* ── SPINNER ── */
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 6px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SELECTED TOPIC BAR ── */
+.selected-bar { background: rgba(79,142,247,0.1); border: 2px solid rgba(79,142,247,0.3); border-radius: 12px; padding: 10px 16px; margin-bottom: 14px; display: none; align-items: center; gap: 10px; }
+.selected-bar.show { display: flex; }
+.selected-bar-emoji { font-size: 1.3rem; }
+.selected-bar-info { flex: 1; }
+.selected-bar-title { font-size: 0.9rem; font-weight: 800; color: var(--accent); }
+.selected-bar-count { font-size: 0.72rem; color: var(--text2); }
+
+/* ── SCROLL ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+#selectedTopicName { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div style="font-size:3rem;margin-bottom:12px">🛡️</div>
+    <h1>Admin Panel</h1>
+    <p>Words Game — Database Manager</p>
+    <div class="alert" id="loginAlert"></div>
+    <div class="form-row" style="margin-bottom:16px">
+      <label>Admin Password</label>
+      <input type="password" id="passwordInput" placeholder="Enter password..." onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary full" onclick="doLogin()">Login →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <h1>🛡️ Words Game Admin</h1>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="headerStats" style="color:var(--text2);font-size:0.78rem"></span>
+      <button class="btn btn-ghost" onclick="doLogout()" style="padding:8px 14px;font-size:0.8rem">Logout</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-box"><span class="stat-num" id="statTopics">—</span><span class="stat-lbl">Topics</span></div>
+      <div class="stat-box"><span class="stat-num" id="statWords">—</span><span class="stat-lbl">Total Words</span></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('topics')">📚 Manage Topics</button>
+      <button class="tab" onclick="showTab('words')">📝 Manage Words</button>
+    </div>
+
+    <!-- TOPICS TAB -->
+    <div class="pane active" id="pane-topics">
+      <div class="grid2">
+        <!-- Add Topic -->
+        <div class="card">
+          <h2>➕ Add New Topic</h2>
+          <div class="alert" id="topicAlert"></div>
+          <div class="form-row"><label>Topic ID (lowercase, no spaces)</label><input type="text" id="newTopicId" placeholder="e.g. robots"></div>
+          <div class="form-row"><label>Emoji</label><input type="text" id="newTopicEmoji" placeholder="e.g. 🤖" maxlength="4"></div>
+          <div class="form-row"><label>Title</label><input type="text" id="newTopicTitle" placeholder="e.g. Future Robots"></div>
+          <div class="form-row"><label>Sort Order (number)</label><input type="text" id="newTopicOrder" placeholder="e.g. 60"></div>
+          <div class="form-row">
+            <label>Mark as NEW?</label>
+            <select id="newTopicIsNew"><option value="false">No</option><option value="true">Yes — show NEW badge</option></select>
+          </div>
+          <button class="btn btn-green full" id="addTopicBtn" onclick="addTopic()">✅ Create Topic</button>
+        </div>
+
+        <!-- Topics List -->
+        <div class="card">
+          <h2>📚 All Topics <span id="topicCount" style="color:var(--text2);font-weight:700;font-size:0.85rem"></span></h2>
+          <input class="search-bar" id="topicSearch" placeholder="🔍 Search topics…" oninput="renderTopicList()">
+          <div id="topicList" class="topic-list">
+            <div style="color:var(--text2);font-size:0.85rem">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORDS TAB -->
+    <div class="pane" id="pane-words">
+      <div class="grid2">
+        <!-- Add Word -->
+        <div class="card">
+          <h2>➕ Add Word to: <span id="selectedTopicName">— select topic →</span></h2>
+          <div class="alert" id="wordAlert"></div>
+          <div class="form-row">
+            <label>Topic</label>
+            <select id="wordTopicSelect"><option value="">— select topic —</option></select>
+          </div>
+          <div class="form-row"><label>English</label><input type="text" id="newWordEn" placeholder="e.g. Crater"></div>
+          <div class="form-row"><label>Russian</label><input type="text" id="newWordRu" placeholder="e.g. Кратер"></div>
+          <div class="form-row"><label>Uzbek</label><input type="text" id="newWordUz" placeholder="e.g. Krater"></div>
+          <div class="form-row">
+            <label>Word Type</label>
+            <select id="newWordType">
+              <option value="">— select type —</option>
+              <option value="noun">Noun</option>
+              <option value="verb">Verb</option>
+              <option value="adjective">Adjective</option>
+              <option value="adverb">Adverb</option>
+              <option value="phrase">Phrase / Expression</option>
+              <option value="conjunction">Conjunction</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <button class="btn btn-green full" id="addWordBtn" onclick="addWord()">✅ Add Word</button>
+        </div>
+
+        <!-- Words List -->
+        <div class="card">
+          <div id="selectedBar" class="selected-bar">
+            <span id="selectedBarEmoji" class="selected-bar-emoji">📚</span>
+            <div class="selected-bar-info">
+              <div id="selectedBarTitle" class="selected-bar-title">—</div>
+              <div id="selectedBarCount" class="selected-bar-count">0 words</div>
+            </div>
+          </div>
+          <h2>📝 Words in selected topic</h2>
+          <input class="search-bar" id="wordSearch" placeholder="🔍 Search words…" oninput="filterWords()">
+          <div id="wordsList" class="words-list">
+            <div style="color:var(--text2);font-size:0.85rem">Select a topic to see its words</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Word Modal -->
+<div class="modal-overlay" id="editWordModal">
+  <div class="modal-box">
+    <h3>✏️ Edit Word</h3>
+    <input type="hidden" id="editWordId">
+    <div class="form-row"><label>English</label><input type="text" id="editWordEn"></div>
+    <div class="form-row"><label>Russian</label><input type="text" id="editWordRu"></div>
+    <div class="form-row"><label>Uzbek</label><input type="text" id="editWordUz"></div>
+    <div class="form-row">
+      <label>Word Type</label>
+      <select id="editWordType">
+        <option value="">— select type —</option>
+        <option value="noun">Noun</option>
+        <option value="verb">Verb</option>
+        <option value="adjective">Adjective</option>
+        <option value="adverb">Adverb</option>
+        <option value="phrase">Phrase / Expression</option>
+        <option value="conjunction">Conjunction</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-orange" onclick="saveEditWord()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Topic Modal -->
+<div class="modal-overlay" id="editTopicModal">
+  <div class="modal-box">
+    <h3>✏️ Edit Topic</h3>
+    <input type="hidden" id="editTopicId">
+    <div class="form-row"><label>Emoji</label><input type="text" id="editTopicEmoji" maxlength="4"></div>
+    <div class="form-row"><label>Title</label><input type="text" id="editTopicTitle"></div>
+    <div class="form-row"><label>Sort Order</label><input type="text" id="editTopicOrder"></div>
+    <div class="form-row">
+      <label>Mark as NEW?</label>
+      <select id="editTopicIsNew"><option value="false">No</option><option value="true">Yes — show NEW badge</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEditTopicModal()">Cancel</button>
+      <button class="btn btn-orange" onclick="saveEditTopic()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════
+const SUPABASE_URL = 'https://ymvovqlvbnpofnxxoppm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_n3_qP2X9yXluwMkQadfe9Q_HmSOhMYw';
+const ADMIN_PASSWORD = 'genius2026';
+
+// ═══════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════
+function doLogin() {
+  const pw = document.getElementById('passwordInput').value;
+  if (pw === ADMIN_PASSWORD) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    init();
+  } else {
+    showAlert('loginAlert', '❌ Wrong password!', 'error');
+  }
+}
+function doLogout() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('passwordInput').value = '';
+}
+
+// ═══════════════════════════════════════
+//  SUPABASE API HELPER
+// ═══════════════════════════════════════
+async function sbFetch(path, opts = {}) {
+  const url = SUPABASE_URL + '/rest/v1/' + path;
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': opts.prefer || 'return=representation',
+    'Cache-Control': 'no-cache',
+    ...(opts.headers || {})
+  };
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body,
+    cache: 'no-store'
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  if (res.status === 204) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let allTopics = [];
+let currentWords = [];
+let selectedTopicId = null;
+let selectedTopicObj = null;
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+async function init() {
+  await loadTopics();
+  await updateStats();
+}
+
+// ═══════════════════════════════════════
+//  TOPICS
+// ═══════════════════════════════════════
+async function loadTopics() {
+  try {
+    allTopics = await sbFetch('topics?select=id,emoji,title,is_new,sort_order&order=sort_order.asc,title.asc');
+    if (!allTopics) allTopics = [];
+    renderTopicList();
+    updateTopicSelect();
+    document.getElementById('topicCount').textContent = `(${allTopics.length})`;
+  } catch(e) {
+    showAlert('topicAlert', '❌ Error loading topics: ' + e.message, 'error');
+  }
+}
+
+function renderTopicList() {
+  const el = document.getElementById('topicList');
+  const q = (document.getElementById('topicSearch')?.value || '').toLowerCase();
+  const filtered = allTopics.filter(t => !q || t.title.toLowerCase().includes(q) || t.id.toLowerCase().includes(q));
+
+  if (!filtered.length) {
+    el.innerHTML = '<div style="color:var(--text2);font-size:0.85rem">No topics found</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(t => `
+    <div class="topic-row ${selectedTopicId === t.id ? 'selected' : ''}" onclick="selectTopic('${t.id}')">
+      <span class="topic-emoji">${t.emoji || '📚'}</span>
+      <div class="topic-info">
+        <div class="topic-title">${escH(t.title)}${t.is_new ? '<span class="badge-new">NEW</span>' : ''}</div>
+        <div class="topic-meta">${escH(t.id)} • order:${t.sort_order ?? '—'}</div>
+      </div>
+      <button class="del-btn" onclick="event.stopPropagation();openEditTopicModal('${t.id}')" title="Edit">✏️</button>
+      <button class="del-btn" onclick="event.stopPropagation();deleteTopic('${t.id}')" title="Delete">🗑</button>
+    </div>
+  `).join('');
+}
+
+function updateTopicSelect() {
+  const sel = document.getElementById('wordTopicSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— select topic —</option>' +
+    allTopics.map(t => `<option value="${t.id}" ${t.id===cur?'selected':''}>${t.emoji||'📚'} ${escH(t.title)}</option>`).join('');
+}
+
+let isAddingTopic = false;
+async function addTopic() {
+  if (isAddingTopic) return;
+  const btn = document.getElementById('addTopicBtn');
+
+  const id    = document.getElementById('newTopicId').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const emoji = document.getElementById('newTopicEmoji').value.trim() || '📚';
+  const title = document.getElementById('newTopicTitle').value.trim();
+  const order = parseInt(document.getElementById('newTopicOrder').value.trim()) || 999;
+  const isNew = document.getElementById('newTopicIsNew').value === 'true';
+
+  if (!id || !title) { showAlert('topicAlert', '❌ ID and Title are required', 'error'); return; }
+
+  isAddingTopic = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating…';
+  btn.disabled = true;
+
+  try {
+    await sbFetch('topics', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: JSON.stringify({ id, emoji, title, is_new: isNew, sort_order: order })
+    });
+    ['newTopicId','newTopicEmoji','newTopicTitle','newTopicOrder'].forEach(f => document.getElementById(f).value = '');
+    showAlert('topicAlert', `✅ Topic "${title}" created!`, 'success');
+    await loadTopics();
+    await updateStats();
+  } catch(e) {
+    showAlert('topicAlert', '❌ Error: ' + e.message, 'error');
+  } finally {
+    isAddingTopic = false;
+    btn.innerHTML = '✅ Create Topic';
+    btn.disabled = false;
+  }
+}
+
+async function deleteTopic(id) {
+  const t = allTopics.find(x => x.id === id);
+  if (!confirm(`Delete topic "${t?.title || id}" and ALL its words? This cannot be undone.`)) return;
+  try {
+    // Delete words first
+    await sbFetch(`words?topic_id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    // Delete topic
+    await sbFetch(`topics?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    showAlert('topicAlert', `✅ Deleted topic "${t?.title || id}"`, 'success');
+    if (selectedTopicId === id) {
+      selectedTopicId = null; selectedTopicObj = null; currentWords = [];
+      document.getElementById('wordsList').innerHTML = '<div style="color:var(--text2);font-size:0.85rem">Select a topic</div>';
+      document.getElementById('selectedBar').classList.remove('show');
+    }
+    await loadTopics();
+    await updateStats();
+  } catch(e) {
+    showAlert('topicAlert', '❌ Error: ' + e.message, 'error');
+  }
+}
+
+// ── Edit Topic Modal ──
+function openEditTopicModal(id) {
+  const t = allTopics.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('editTopicId').value = t.id;
+  document.getElementById('editTopicEmoji').value = t.emoji || '';
+  document.getElementById('editTopicTitle').value = t.title || '';
+  document.getElementById('editTopicOrder').value = t.sort_order ?? '';
+  document.getElementById('editTopicIsNew').value = t.is_new ? 'true' : 'false';
+  document.getElementById('editTopicModal').classList.add('open');
+}
+function closeEditTopicModal() { document.getElementById('editTopicModal').classList.remove('open'); }
+async function saveEditTopic() {
+  const id    = document.getElementById('editTopicId').value;
+  const emoji = document.getElementById('editTopicEmoji').value.trim();
+  const title = document.getElementById('editTopicTitle').value.trim();
+  const order = parseInt(document.getElementById('editTopicOrder').value.trim()) || 999;
+  const isNew = document.getElementById('editTopicIsNew').value === 'true';
+  if (!title) { alert('Title is required'); return; }
+  try {
+    await sbFetch(`topics?id=eq.${id}`, {
+      method: 'PATCH', prefer: 'return=minimal',
+      body: JSON.stringify({ emoji, title, is_new: isNew, sort_order: order })
+    });
+    closeEditTopicModal();
+    showAlert('topicAlert', `✅ Topic updated!`, 'success');
+    await loadTopics();
+    // Update selectedBar if this topic is selected
+    if (selectedTopicId === id) {
+      selectedTopicObj = allTopics.find(x => x.id === id);
+      updateSelectedBar();
+    }
+  } catch(e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+
+// ═══════════════════════════════════════
+//  WORDS
+// ═══════════════════════════════════════
+async function selectTopic(id) {
+  selectedTopicId = id;
+  selectedTopicObj = allTopics.find(x => x.id === id);
+  const name = selectedTopicObj ? selectedTopicObj.title : id;
+  document.getElementById('selectedTopicName').textContent = name;
+  document.getElementById('wordTopicSelect').value = id;
+  renderTopicList();
+  showTab('words');
+  await loadWords(id);
+}
+
+async function loadWords(topicId) {
+  const el = document.getElementById('wordsList');
+  el.innerHTML = '<div style="color:var(--text2);font-size:0.85rem">⏳ Loading...</div>';
+  try {
+    const words = await sbFetch(
+      `words?topic_id=eq.${topicId}&select=id,en,ru,uz,word_type&order=id.asc`
+    );
+    currentWords = words || [];
+    updateSelectedBar();
+    renderWordsList();
+  } catch(e) {
+    el.innerHTML = `<div style="color:var(--red)">❌ Error: ${escH(e.message)}</div>`;
+  }
+}
+
+function updateSelectedBar() {
+  const bar = document.getElementById('selectedBar');
+  if (selectedTopicObj) {
+    bar.classList.add('show');
+    document.getElementById('selectedBarEmoji').textContent = selectedTopicObj.emoji || '📚';
+    document.getElementById('selectedBarTitle').textContent = selectedTopicObj.title;
+    document.getElementById('selectedBarCount').textContent = `${currentWords.length} words`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function renderWordsList() {
+  const el = document.getElementById('wordsList');
+  const q = (document.getElementById('wordSearch')?.value || '').toLowerCase();
+  const filtered = currentWords.filter(w =>
+    !q || w.en.toLowerCase().includes(q) || (w.ru||'').toLowerCase().includes(q) || (w.uz||'').toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    el.innerHTML = '<div style="color:var(--text2);font-size:0.85rem">No words found</div>';
+    return;
+  }
+  const typeClass = (wt) => {
+    const t = (wt||'').toLowerCase();
+    if (['noun','verb','adjective','adverb','phrase'].includes(t)) return 'wt-'+t;
+    return 'wt-other';
+  };
+  el.innerHTML = filtered.map(w => `
+    <div class="word-row">
+      <span class="word-en">${escH(w.en)}</span>
+      <span class="word-ru">${escH(w.ru||'')}</span>
+      <span class="word-uz">${escH(w.uz||'')}</span>
+      ${w.word_type ? `<span class="word-type-badge ${typeClass(w.word_type)}">${escH(w.word_type)}</span>` : ''}
+      <button class="del-btn" onclick="openEditWordModal(${w.id})" title="Edit">✏️</button>
+      <button class="del-btn" onclick="deleteWord(${w.id})" title="Delete">🗑</button>
+    </div>
+  `).join('');
+}
+
+function filterWords() { renderWordsList(); }
+
+let isAddingWord = false;
+async function addWord() {
+  if (isAddingWord) return;
+  const btn = document.getElementById('addWordBtn');
+
+  const topicId  = document.getElementById('wordTopicSelect').value;
+  const en       = document.getElementById('newWordEn').value.trim();
+  const ru       = document.getElementById('newWordRu').value.trim();
+  const uz       = document.getElementById('newWordUz').value.trim();
+  const wordType = document.getElementById('newWordType').value;
+
+  if (!topicId) { showAlert('wordAlert', '❌ Please select a topic', 'error'); return; }
+  if (!en)      { showAlert('wordAlert', '❌ English word is required', 'error'); return; }
+
+  isAddingWord = true;
+  btn.innerHTML = '<span class="spinner"></span>Adding…';
+  btn.disabled = true;
+
+  try {
+    const newWord = await sbFetch('words', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify({ topic_id: topicId, en, ru, uz, word_type: wordType || null })
+    });
+    ['newWordEn','newWordRu','newWordUz'].forEach(f => document.getElementById(f).value = '');
+    showAlert('wordAlert', `✅ Word "${en}" added!`, 'success');
+
+    // Update state instantly
+    if (newWord && newWord[0]) currentWords.push(newWord[0]);
+    selectedTopicId = topicId;
+    selectedTopicObj = allTopics.find(x => x.id === topicId);
+    document.getElementById('selectedTopicName').textContent = selectedTopicObj?.title || topicId;
+    updateSelectedBar();
+    renderTopicList();
+    renderWordsList();
+    await updateStats();
+  } catch(e) {
+    showAlert('wordAlert', '❌ Error: ' + e.message, 'error');
+  } finally {
+    isAddingWord = false;
+    btn.innerHTML = '✅ Add Word';
+    btn.disabled = false;
+  }
+}
+
+async function deleteWord(id) {
+  if (!confirm('Delete this word?')) return;
+  try {
+    await sbFetch(`words?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    currentWords = currentWords.filter(w => w.id !== id);
+    updateSelectedBar();
+    renderWordsList();
+    await updateStats();
+  } catch(e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+
+// ── Edit Word Modal ──
+function openEditWordModal(id) {
+  const w = currentWords.find(x => x.id === id);
+  if (!w) return;
+  document.getElementById('editWordId').value = w.id;
+  document.getElementById('editWordEn').value = w.en || '';
+  document.getElementById('editWordRu').value = w.ru || '';
+  document.getElementById('editWordUz').value = w.uz || '';
+  document.getElementById('editWordType').value = w.word_type || '';
+  document.getElementById('editWordModal').classList.add('open');
+}
+function closeEditModal() { document.getElementById('editWordModal').classList.remove('open'); }
+
+async function saveEditWord() {
+  const id       = parseInt(document.getElementById('editWordId').value);
+  const en       = document.getElementById('editWordEn').value.trim();
+  const ru       = document.getElementById('editWordRu').value.trim();
+  const uz       = document.getElementById('editWordUz').value.trim();
+  const wordType = document.getElementById('editWordType').value;
+  if (!en) { alert('English word is required'); return; }
+  try {
+    await sbFetch(`words?id=eq.${id}`, {
+      method: 'PATCH', prefer: 'return=minimal',
+      body: JSON.stringify({ en, ru, uz, word_type: wordType || null })
+    });
+    // Update local state instantly
+    const idx = currentWords.findIndex(w => w.id === id);
+    if (idx !== -1) currentWords[idx] = { ...currentWords[idx], en, ru, uz, word_type: wordType };
+    closeEditModal();
+    renderWordsList();
+    showAlert('wordAlert', `✅ Word "${en}" updated!`, 'success');
+  } catch(e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+
+// ═══════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════
+async function updateStats() {
+  try {
+    // Count all words via HEAD request with count header
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/words?select=id`, {
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+        'Prefer': 'count=exact',
+        'Range': '0-0'
+      }
+    });
+    const range = res.headers.get('content-range');
+    const total = range ? parseInt(range.split('/')[1]) : '—';
+    document.getElementById('statTopics').textContent = allTopics.length;
+    document.getElementById('statWords').textContent = total;
+    document.getElementById('headerStats').textContent = `${allTopics.length} topics · ${total} words`;
+  } catch(e) {
+    document.getElementById('statTopics').textContent = allTopics.length;
+  }
+}
+
+// ═══════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['topics','words'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.pane').forEach((p,i) => {
+    const names = ['topics','words'];
+    p.classList.toggle('active', names[i] === name);
+  });
+}
+
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'alert ' + type + ' show';
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+function escH(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Word topic select → show words
+document.addEventListener('change', function(e) {
+  if (e.target.id === 'wordTopicSelect') {
+    const id = e.target.value;
+    if (id) selectTopic(id);
+  }
+});
+
+// Close modals on backdrop click
+document.getElementById('editWordModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditModal();
+});
+document.getElementById('editTopicModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditTopicModal();
+});
+
+// Close modals on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { closeEditModal(); closeEditTopicModal(); }
+});
+</script>
+</body>
+</html>
